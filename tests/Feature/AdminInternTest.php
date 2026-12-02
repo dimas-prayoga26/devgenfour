@@ -16,19 +16,21 @@ class AdminInternTest extends TestCase
 
     public function test_intern_table_shows_each_intern_with_their_number_dates_and_certificate_status(): void
     {
-        Intern::factory()->create(['name' => 'Rina Kartika', 'year' => 2026, 'sequence' => 1, 'start_date' => '2026-07-01', 'end_date' => '2026-09-30']);
+        Intern::factory()->create(['name' => 'Rina Kartika', 'division' => 'Full Stack Developer', 'year' => 2026, 'sequence' => 1, 'start_date' => '2026-07-01', 'end_date' => '2026-09-30']);
         Intern::factory()->withCertificate()->create(['name' => 'Budi Santoso']);
+        Intern::factory()->withoutDivision()->create(['name' => 'Sari Lama']);
 
         $response = $this->actingAs(User::factory()->admin()->create())->get('/admin/interns');
 
         $response->assertOk()
-            ->assertSeeTextInOrder(['Foto Profile', 'Nama', 'No. Sertifikat', 'Tanggal Mulai', 'Tanggal Selesai', 'File Sertifikat', 'Aksi'])
-            ->assertSeeText('Rina Kartika')
+            ->assertSeeTextInOrder(['Foto Profile', 'Nama', 'No. Sertifikat', 'Tanggal Mulai', 'Tanggal Selesai', 'Sertifikat', 'Aksi'])
+            ->assertSeeTextInOrder(['Rina Kartika', 'Full Stack Developer'])
             ->assertSeeText('00012026')
             ->assertSeeText('1 Juli 2026')
             ->assertSeeText('30 September 2026')
-            ->assertSeeText('Belum ada')
-            ->assertSeeText('Sudah diunggah');
+            ->assertSeeText('Otomatis')
+            ->assertSeeText('File unggahan')
+            ->assertSeeText('Isi divisi dulu');
     }
 
     public function test_valid_submission_creates_the_intern_with_the_first_number_of_their_start_year(): void
@@ -41,10 +43,13 @@ class AdminInternTest extends TestCase
         $response->assertRedirectToRoute('admin.interns.index')
             ->assertSessionHas('status', 'Magang "Rina Kartika" berhasil ditambahkan dengan No. Sertifikat 00012026.');
         $this->assertSame('00012026', $intern->number);
+        $this->assertSame('Full Stack Developer', $intern->division);
         $this->assertSame('2026-07-01', $intern->start_date->toDateString());
         $this->assertSame('2026-09-30', $intern->end_date->toDateString());
+        $this->assertSame('2026-10-07', $intern->issue_date->toDateString());
         $this->assertTrue(str()->isUuid($intern->id));
         $this->assertNull($intern->certificate_path);
+        $this->assertTrue($intern->hasCertificate());
         Storage::disk('public')->assertExists($intern->photo_path);
     }
 
@@ -57,7 +62,7 @@ class AdminInternTest extends TestCase
         ]));
 
         $intern = Intern::query()->sole();
-        $this->assertTrue($intern->hasCertificate());
+        $this->assertTrue($intern->hasUploadedCertificate());
         Storage::disk('public')->assertExists($intern->certificate_path);
     }
 
@@ -81,9 +86,11 @@ class AdminInternTest extends TestCase
 
         $response->assertSessionHasErrors([
             'name' => 'Nama wajib diisi.',
+            'division' => 'Divisi wajib diisi.',
             'photo' => 'Foto Profile wajib diisi.',
             'start_date' => 'Tanggal mulai wajib diisi.',
             'end_date' => 'Tanggal selesai wajib diisi.',
+            'issue_date' => 'Tanggal sertifikat wajib diisi.',
         ]);
         $response->assertSessionDoesntHaveErrors('certificate');
         $this->assertDatabaseCount('interns', 0);
@@ -176,6 +183,22 @@ class AdminInternTest extends TestCase
         Storage::disk('public')->assertExists(['interns/tetap.jpg', 'interns/sertifikat.pdf']);
     }
 
+    public function test_removing_the_uploaded_certificate_brings_back_the_generated_one(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('interns/sertifikat-lama.pdf', 'sertifikat lama');
+        $intern = Intern::factory()->withCertificate('interns/sertifikat-lama.pdf')->create();
+
+        $this->actingAs(User::factory()->admin()->create())->put("/admin/interns/{$intern->id}", Arr::except($this->validPayload([
+            'remove_certificate' => '1',
+        ]), 'photo'));
+
+        $intern->refresh();
+        $this->assertNull($intern->certificate_path);
+        $this->assertTrue($intern->hasCertificate());
+        Storage::disk('public')->assertMissing('interns/sertifikat-lama.pdf');
+    }
+
     public function test_deleting_an_intern_removes_the_record_and_their_files(): void
     {
         Storage::fake('public');
@@ -228,9 +251,11 @@ class AdminInternTest extends TestCase
     {
         return [
             'name' => 'Rina Kartika',
+            'division' => 'Full Stack Developer',
             'photo' => UploadedFile::fake()->image('foto.jpg', 600, 800),
             'start_date' => '2026-07-01',
             'end_date' => '2026-09-30',
+            'issue_date' => '2026-10-07',
             ...$overrides,
         ];
     }

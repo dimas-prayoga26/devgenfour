@@ -70,14 +70,22 @@ class InternController extends Controller
 
     /**
      * Update the intern, replacing the files that were uploaded again; the intern number stays the same.
+     *
+     * Removing the uploaded certificate brings back the generated one, unless a new file is uploaded at the same time.
      */
     public function update(UpdateInternRequest $request, Intern $intern): RedirectResponse
     {
-        $intern->fill($request->safe()->except(array_keys(self::FILES)));
+        $intern->fill($request->safe()->except([...array_keys(self::FILES), 'remove_certificate']));
         $replacedFiles = $this->storeUploadedFiles($request, $intern);
+
+        if ($request->boolean('remove_certificate') && ! $request->hasFile('certificate')) {
+            $replacedFiles[] = $intern->certificate_path;
+            $intern->certificate_path = null;
+        }
+
         $intern->save();
 
-        Storage::disk('public')->delete($replacedFiles);
+        Storage::disk('public')->delete(array_filter($replacedFiles));
 
         return to_route('admin.interns.index')
             ->with('status', "Magang \"{$intern->name}\" berhasil diperbarui.");

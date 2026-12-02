@@ -24,6 +24,11 @@
                 <input id="name" type="text" name="name" value="{{ old('name', $intern->name) }}" maxlength="100" required class="{{ $inputClass }}" placeholder="Nama sesuai yang dicetak di sertifikat">
                 @error('name')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
             </div>
+            <div>
+                <label for="division" class="{{ $labelClass }}">Divisi</label>
+                <input id="division" type="text" name="division" value="{{ old('division', $intern->division) }}" maxlength="100" required class="{{ $inputClass }}" placeholder="Contoh: Full Stack Developer">
+                @error('division')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+            </div>
             <div class="grid gap-4 md:grid-cols-2">
                 <div>
                     <label for="start_date" class="{{ $labelClass }}">Tanggal mulai</label>
@@ -53,22 +58,38 @@
     </section>
 
     <section class="{{ $cardClass }}">
-        <h2 class="text-[15px] font-bold">Sertifikat</h2>
-        <p class="{{ $hintClass }}">
-            @if ($intern->exists)
-                Link verifikasi peserta ini: <a href="{{ $intern->verificationUrl() }}" target="_blank" rel="noopener" class="font-semibold break-all text-brand hover:underline">{{ $intern->verificationUrl() }}</a>
-            @else
-                Boleh dikosongkan dulu, lalu diunggah nanti lewat tombol Ubah.
-            @endif
-        </p>
-        <div class="mt-4">
-            <label for="certificate" class="{{ $labelClass }}">File sertifikat</label>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-[15px] font-bold">Sertifikat</h2>
             @if ($intern->hasCertificate())
-                <p class="mt-2 text-[13px]">Sertifikat saat ini: <a href="{{ route('interns.certificate.download', $intern) }}" class="font-semibold text-brand hover:underline">{{ $intern->certificateDownloadName() }}</a></p>
+                <a href="{{ route('interns.certificate', $intern) }}" target="_blank" rel="noopener" class="text-[13px] font-semibold text-brand hover:underline">Lihat sertifikat ↗</a>
             @endif
-            <input id="certificate" type="file" name="certificate" accept="application/pdf,image/jpeg,image/png" class="{{ $fileClass }}">
-            <p class="{{ $hintClass }}">PDF, JPG, atau PNG, maksimal 5 MB.@if ($intern->hasCertificate()) Kosongkan jika tidak ingin mengganti sertifikat.@endif</p>
-            @error('certificate')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+        </div>
+        <p class="{{ $hintClass }}">Sertifikat dibuat otomatis dari data di atas, lengkap dengan kode QR ke halaman verifikasi peserta.</p>
+        @if ($intern->exists)
+            <p class="{{ $hintClass }}">Link verifikasi peserta ini: <a href="{{ $intern->verificationUrl() }}" target="_blank" rel="noopener" class="font-semibold break-all text-brand hover:underline">{{ $intern->verificationUrl() }}</a></p>
+        @endif
+        <div class="mt-4 space-y-4">
+            <div class="grid gap-4 md:grid-cols-2">
+                <div>
+                    <label for="issue_date" class="{{ $labelClass }}">Tanggal sertifikat</label>
+                    <input id="issue_date" type="date" name="issue_date" value="{{ old('issue_date', $intern->issue_date?->toDateString()) }}" required class="{{ $inputClass }}">
+                    <p class="{{ $hintClass }}">Dicetak di atas tanda tangan direktur.</p>
+                    @error('issue_date')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+                </div>
+            </div>
+            <div>
+                <label for="certificate" class="{{ $labelClass }}">File sertifikat sendiri <span class="font-normal text-muted">(opsional)</span></label>
+                @if ($intern->hasUploadedCertificate())
+                    <p class="mt-2 text-[13px]">File saat ini: <a href="{{ route('interns.certificate', $intern) }}" class="font-semibold text-brand hover:underline">{{ $intern->certificateDownloadName() }}</a></p>
+                    <label class="mt-2 flex w-fit cursor-pointer items-center gap-2 text-[13px]">
+                        <input type="checkbox" name="remove_certificate" value="1" @checked(old('remove_certificate')) class="size-4 cursor-pointer accent-brand">
+                        Hapus file ini dan pakai sertifikat otomatis
+                    </label>
+                @endif
+                <input id="certificate" type="file" name="certificate" accept="application/pdf,image/jpeg,image/png" class="{{ $fileClass }}">
+                <p class="{{ $hintClass }}">Isi hanya jika ingin memakai desain lain; file ini menggantikan sertifikat otomatis. PDF, JPG, atau PNG, maksimal 5 MB.</p>
+                @error('certificate')<p class="{{ $errorClass }}">{{ $message }}</p>@enderror
+            </div>
         </div>
     </section>
 

@@ -6,7 +6,7 @@ use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\Admin\ProjectIconPreviewController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\SettingController;
-use App\Http\Controllers\InternCertificateDownloadController;
+use App\Http\Controllers\InternCertificateController;
 use App\Http\Controllers\InternVerificationController;
 use App\Models\Project;
 use App\Support\ContactDetails;
@@ -55,4 +55,4 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 Route::get('verify/{intern}', InternVerificationController::class)
     ->missing(fn (): Response => response()->view('interns.verify', ['intern' => null], 404))
     ->name('interns.verify');
-Route::get('verify/{intern}/certificate', InternCertificateDownloadController::class)->name('interns.certificate.download');
+Route::get('verify/{intern}/certificate', InternCertificateController::class)->name('interns.certificate');

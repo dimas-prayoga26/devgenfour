@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Intern;
+use App\Support\QrCode;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -16,6 +17,7 @@ class InternVerificationTest extends TestCase
     {
         $intern = Intern::factory()->create([
             'name' => 'Rina Kartika',
+            'division' => 'Full Stack Developer',
             'year' => 2026,
             'sequence' => 1,
             'photo_path' => 'interns/rina.jpg',
@@ -28,25 +30,50 @@ class InternVerificationTest extends TestCase
         $response->assertOk()
             ->assertSeeText('Terverifikasi')
             ->assertSeeText('Sertifikat ini asli dan terdaftar resmi di Devgenfour.')
-            ->assertSeeTextInOrder(['Rina Kartika', 'No. Sertifikat', '00012026', 'Tanggal Mulai', '1 Juli 2026', 'Tanggal Selesai', '30 September 2026'])
+            ->assertSeeTextInOrder(['Peserta Magang · Full Stack Developer', 'Rina Kartika', 'No. Sertifikat', '00012026', 'Tanggal Mulai', '1 Juli 2026', 'Tanggal Selesai', '30 September 2026'])
             ->assertSee(asset('storage/interns/rina.jpg'), false)
             ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
     }
 
-    public function test_download_button_appears_only_once_a_certificate_is_uploaded(): void
+    public function test_download_button_appears_once_the_intern_has_a_certificate(): void
     {
-        $withCertificate = Intern::factory()->withCertificate()->create();
-        $withoutCertificate = Intern::factory()->create();
+        $generated = Intern::factory()->create();
+        $uploaded = Intern::factory()->withCertificate()->create();
+        $withoutDivision = Intern::factory()->withoutDivision()->create();
 
-        $this->get("/verify/{$withCertificate->id}")
+        $this->get("/verify/{$generated->id}")
             ->assertSeeText('Download Sertifikat')
-            ->assertSee(route('interns.certificate.download', $withCertificate), false);
-        $this->get("/verify/{$withoutCertificate->id}")
+            ->assertSee(route('interns.certificate', $generated), false);
+        $this->get("/verify/{$uploaded->id}")
+            ->assertSeeText('Download Sertifikat')
+            ->assertSee(route('interns.certificate', $uploaded), false);
+        $this->get("/verify/{$withoutDivision->id}")
             ->assertOk()
             ->assertDontSeeText('Download Sertifikat');
     }
 
-    public function test_uploaded_certificate_downloads_with_a_readable_name(): void
+    public function test_generated_certificate_prints_the_intern_details_with_a_qr_code_to_their_verification_page(): void
+    {
+        $intern = Intern::factory()->create([
+            'name' => 'Rina Kartika',
+            'division' => 'Full Stack Developer',
+            'year' => 2026,
+            'sequence' => 1,
+            'start_date' => '2026-07-01',
+            'end_date' => '2026-09-30',
+            'issue_date' => '2026-10-07',
+        ]);
+
+        $response = $this->get("/verify/{$intern->id}/certificate");
+
+        $response->assertOk()
+            ->assertSeeTextInOrder(['SERTIFIKAT MAGANG', 'No. Sertifikat: 00012026', 'RINA KARTIKA', 'FULL STACK DEVELOPER', '1 Juli 2026', '30 September 2026', 'Indramayu, 7 Oktober 2026'])
+            ->assertSee(QrCode::svgDataUri(route('interns.verify', $intern)), false)
+            ->assertSeeText('Cetak / Simpan PDF')
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+    }
+
+    public function test_uploaded_certificate_is_downloaded_instead_of_the_generated_one(): void
     {
         Storage::fake('public');
         Storage::disk('public')->put('interns/acak.pdf', 'isi sertifikat');
@@ -58,9 +85,9 @@ class InternVerificationTest extends TestCase
         $this->assertSame('isi sertifikat', $response->streamedContent());
     }
 
-    public function test_downloading_a_certificate_that_was_never_uploaded_is_not_found(): void
+    public function test_intern_without_a_division_has_no_certificate_yet(): void
     {
-        $intern = Intern::factory()->create();
+        $intern = Intern::factory()->withoutDivision()->create();
 
         $this->get("/verify/{$intern->id}/certificate")->assertNotFound();
     }

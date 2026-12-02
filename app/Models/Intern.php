@@ -18,10 +18,11 @@ use Illuminate\Support\Str;
  *
  * The intern number is the sequence within the start year followed by that year, e.g. 00012026. It is
  * assigned once when the intern is added and never changes, because it is printed on the certificate;
- * that is why `year` and `sequence` are left out of the fillable attributes. The admin designs the certificate
- * elsewhere with the intern's QR code on it and uploads it afterwards, so `certificate_path` is optional.
+ * that is why `year` and `sequence` are left out of the fillable attributes. The certificate is generated from
+ * the intern's details and division, with the QR code to their verification page; an uploaded `certificate_path`
+ * takes its place, so certificates designed elsewhere before keep being the ones handed out.
  */
-#[Fillable(['name', 'start_date', 'end_date'])]
+#[Fillable(['name', 'division', 'start_date', 'end_date', 'issue_date'])]
 class Intern extends Model
 {
     /** @use HasFactory<InternFactory> */
@@ -39,6 +40,7 @@ class Intern extends Model
             'sequence' => 'integer',
             'start_date' => 'date',
             'end_date' => 'date',
+            'issue_date' => 'date',
         ];
     }
 
@@ -89,15 +91,25 @@ class Intern extends Model
     }
 
     /**
-     * Determine whether the admin has uploaded the intern's certificate.
+     * Determine whether the intern has a certificate, either uploaded or generated.
+     *
+     * Interns added before the division was recorded only get a generated certificate once it is filled in.
      */
     public function hasCertificate(): bool
+    {
+        return $this->hasUploadedCertificate() || filled($this->division);
+    }
+
+    /**
+     * Determine whether the admin has uploaded a certificate file to use instead of the generated one.
+     */
+    public function hasUploadedCertificate(): bool
     {
         return $this->certificate_path !== null;
     }
 
     /**
-     * Get the name the certificate is downloaded as, e.g. Sertifikat-00012026-rina-kartika.pdf.
+     * Get the name the uploaded certificate is downloaded as, e.g. Sertifikat-00012026-rina-kartika.pdf.
      */
     public function certificateDownloadName(): string
     {

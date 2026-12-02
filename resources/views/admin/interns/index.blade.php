@@ -11,7 +11,7 @@
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="text-[26px] font-bold tracking-[-0.8px]">Magang</h1>
-            <p class="mt-1 text-[13px] text-muted">Kelola peserta magang dan unggah sertifikatnya agar bisa diunduh dari halaman verifikasi.</p>
+            <p class="mt-1 text-[13px] text-muted">Kelola peserta magang. Sertifikatnya dibuat otomatis dan bisa diunduh dari halaman verifikasi.</p>
         </div>
         <a href="{{ route('admin.interns.create') }}" class="inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2.5 text-[13px] font-bold text-white transition hover:bg-[#096b96]">+ Tambah magang</a>
     </div>
@@ -31,7 +31,7 @@
                         <th scope="col" class="px-4 py-3 font-semibold">No. Sertifikat</th>
                         <th scope="col" class="px-4 py-3 font-semibold">Tanggal Mulai</th>
                         <th scope="col" class="px-4 py-3 font-semibold">Tanggal Selesai</th>
-                        <th scope="col" class="px-4 py-3 font-semibold">File Sertifikat</th>
+                        <th scope="col" class="px-4 py-3 font-semibold">Sertifikat</th>
                         <th scope="col" class="px-4 py-3 text-right font-semibold">Aksi</th>
                     </tr>
                 </thead>
@@ -39,15 +39,22 @@
                     @foreach ($interns as $intern)
                         <tr class="align-middle">
                             <td class="px-4 py-3"><img class="h-12 w-9 rounded-md border border-line object-cover" src="{{ $intern->photoUrl() }}" width="36" height="48" alt="Foto {{ $intern->name }}" loading="lazy"></td>
-                            <td class="px-4 py-3 font-semibold">{{ $intern->name }}</td>
+                            <td class="px-4 py-3">
+                                <p class="font-semibold">{{ $intern->name }}</p>
+                                @if ($intern->division)
+                                    <p class="text-[12px] text-muted">{{ $intern->division }}</p>
+                                @endif
+                            </td>
                             <td class="px-4 py-3"><span class="rounded-full bg-[#eaf6fc] px-2 py-0.5 font-mono text-[12px] font-semibold tracking-[0.5px] text-brand">{{ $intern->number }}</span></td>
                             <td class="px-4 py-3 whitespace-nowrap">{{ Intern::formatDate($intern->start_date) }}</td>
                             <td class="px-4 py-3 whitespace-nowrap">{{ Intern::formatDate($intern->end_date) }}</td>
                             <td class="px-4 py-3">
-                                @if ($intern->hasCertificate())
-                                    <a href="{{ route('interns.certificate.download', $intern) }}" class="rounded-full bg-[#e9f8f3] px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-[#1c6e52] hover:underline">Sudah diunggah</a>
+                                @if ($intern->hasUploadedCertificate())
+                                    <a href="{{ route('interns.certificate', $intern) }}" class="rounded-full bg-[#e9f8f3] px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-[#1c6e52] hover:underline">File unggahan</a>
+                                @elseif ($intern->hasCertificate())
+                                    <a href="{{ route('interns.certificate', $intern) }}" target="_blank" rel="noopener" class="rounded-full bg-[#eaf6fc] px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-brand hover:underline">Otomatis ↗</a>
                                 @else
-                                    <span class="rounded-full bg-[#f1f5f8] px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-muted">Belum ada</span>
+                                    <span class="rounded-full bg-[#f1f5f8] px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-muted">Isi divisi dulu</span>
                                 @endif
                             </td>
                             <td class="px-4 py-3">

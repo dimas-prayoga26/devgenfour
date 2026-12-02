@@ -19,16 +19,29 @@ class InternFactory extends Factory
     public function definition(): array
     {
         $startDate = Carbon::instance(fake()->dateTimeBetween('-1 year'))->startOfDay();
+        $endDate = $startDate->copy()->addMonths(3);
 
         return [
             'year' => $startDate->year,
             'sequence' => fake()->unique()->numberBetween(1, 9999),
             'name' => fake()->name(),
+            'division' => fake()->randomElement(['Full Stack Developer', 'UI/UX Designer', 'Mobile Developer', 'Quality Assurance']),
             'photo_path' => 'interns/'.fake()->uuid().'.jpg',
             'start_date' => $startDate,
-            'end_date' => $startDate->copy()->addMonths(3),
+            'end_date' => $endDate,
+            'issue_date' => $endDate->copy()->addWeek(),
             'certificate_path' => null,
         ];
+    }
+
+    /**
+     * Indicate that the intern was added before divisions were recorded, so no certificate can be generated yet.
+     */
+    public function withoutDivision(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'division' => null,
+        ]);
     }
 
     /**

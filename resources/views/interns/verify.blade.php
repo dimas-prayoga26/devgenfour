@@ -35,7 +35,7 @@
                     <div class="flex items-center gap-4 md:gap-5">
                         <img class="h-32 w-24 shrink-0 rounded-xl border border-line object-cover shadow-[0_8px_20px_#0c30451a]" src="{{ $intern->photoUrl() }}" width="96" height="128" alt="Foto {{ $intern->name }}">
                         <div class="min-w-0">
-                            <p class="text-[12px] font-semibold text-brand">Peserta Magang</p>
+                            <p class="text-[12px] font-semibold text-brand">Peserta Magang{{ $intern->division ? " · {$intern->division}" : '' }}</p>
                             <h2 class="mt-0.5 text-[20px] leading-tight font-bold tracking-[-0.4px] break-words md:text-[22px]">{{ $intern->name }}</h2>
                             <p class="mt-3 inline-flex flex-wrap items-center gap-x-2 rounded-lg bg-[#eaf6fc] px-3 py-1.5">
                                 <span class="text-[11px] font-semibold text-muted">No. Sertifikat</span>
@@ -59,7 +59,7 @@
                         </div>                    </div>
 
                     @if ($intern->hasCertificate())
-                        <a href="{{ route('interns.certificate.download', $intern) }}" class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 font-bold text-white transition hover:bg-[#096b96]">
+                        <a href="{{ route('interns.certificate', $intern) }}" class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 font-bold text-white transition hover:bg-[#096b96]">
                             <svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
                             Download Sertifikat
                         </a>

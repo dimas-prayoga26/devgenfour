@@ -24,9 +24,11 @@ class StoreInternRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100'],
+            'division' => ['required', 'string', 'max:100'],
             'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'issue_date' => ['required', 'date'],
             'certificate' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ];
     }
@@ -63,9 +65,11 @@ class StoreInternRequest extends FormRequest
     {
         return [
             'name' => 'Nama',
+            'division' => 'Divisi',
             'photo' => 'Foto Profile',
             'start_date' => 'Tanggal mulai',
             'end_date' => 'Tanggal selesai',
+            'issue_date' => 'Tanggal sertifikat',
             'certificate' => 'Sertifikat',
         ];
     }
